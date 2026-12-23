@@ -310,6 +310,10 @@ msgstr ""
 msgid "Failed to load fonts: {error}"
 msgstr "Skrifttyperne kunne ikke indlæses: {error}"
 
+#: src/editor.js
+msgid "Failed to load recipients"
+msgstr ""
+
 #: src/settings.js
 msgid "Failed to save settings"
 msgstr ""
@@ -437,6 +441,10 @@ msgstr "Link delinger"
 #: specialVueFakeDummyForL10nScript.js
 msgid "Loading fonts…"
 msgstr "Indlæser skrifttyper…"
+
+#: src/recipients.js
+msgid "Loading recipients…"
+msgstr ""
 
 #: templates/settings.php
 msgid "Markup"

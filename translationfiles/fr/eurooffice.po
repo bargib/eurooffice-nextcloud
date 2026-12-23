@@ -316,6 +316,10 @@ msgstr ""
 msgid "Failed to load fonts: {error}"
 msgstr "Impossible de charger les polices : {error}"
 
+#: src/editor.js
+msgid "Failed to load recipients"
+msgstr ""
+
 #: src/settings.js
 msgid "Failed to save settings"
 msgstr ""
@@ -446,6 +450,10 @@ msgstr "Partages par lien"
 #: specialVueFakeDummyForL10nScript.js
 msgid "Loading fonts…"
 msgstr "Chargement des polices…"
+
+#: src/recipients.js
+msgid "Loading recipients…"
+msgstr ""
 
 #: templates/settings.php
 msgid "Markup"

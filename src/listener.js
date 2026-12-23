@@ -23,6 +23,7 @@
 
 /* global OC, OCP, t */
 
+import { showRecipientsLoading } from './recipients.js'
 import { describeRegistry, handleSmartPickerRequest, hasProviderRegistry, listProviders } from './smartpicker.js'
 
 /**
@@ -144,11 +145,19 @@ import { describeRegistry, handleSmartPickerRequest, hasProviderRegistry, listPr
 		})
 	}
 
+	// The message for a recipient list on its way, and the editor's frame that fetches it
+	let recipientsLoading = null
+
 	OCA.Eurooffice.onRequestMailMergeRecipients = function(recipientMimes) {
 		const frame = document.querySelector(OCA.Eurooffice.frameSelector)
 		if (frame && frame.contentWindow) {
 			OC.dialogs.filepicker(t(OCA.Eurooffice.AppName, 'Select recipients'),
-				frame.contentWindow.OCA.Eurooffice.editorSetRecipient,
+				(filePath) => {
+					const hide = showRecipientsLoading(frame.contentWindow.OCA.Eurooffice.editorSetRecipient(filePath))
+					if (hide) {
+						recipientsLoading = { frame, hide }
+					}
+				},
 				false,
 				recipientMimes,
 				true)
@@ -325,6 +334,12 @@ import { describeRegistry, handleSmartPickerRequest, hasProviderRegistry, listPr
 	})
 
 	const mutationObserver = new MutationObserver(mutationRecords => {
+		// The request stops with its frame and never ends, so the message would stay
+		if (recipientsLoading && !recipientsLoading.frame.isConnected) {
+			recipientsLoading.hide()
+			recipientsLoading = null
+		}
+
 		const selector = OCA.Eurooffice.frameSelector
 		if (!selector) {
 			return

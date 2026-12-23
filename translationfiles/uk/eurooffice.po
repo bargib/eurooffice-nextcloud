@@ -311,6 +311,10 @@ msgstr ""
 msgid "Failed to load fonts: {error}"
 msgstr ""
 
+#: src/editor.js
+msgid "Failed to load recipients"
+msgstr ""
+
 #: src/settings.js
 msgid "Failed to save settings"
 msgstr ""
@@ -437,6 +441,10 @@ msgstr "Доступ за посиланням"
 
 #: specialVueFakeDummyForL10nScript.js
 msgid "Loading fonts…"
+msgstr ""
+
+#: src/recipients.js
+msgid "Loading recipients…"
 msgstr ""
 
 #: templates/settings.php

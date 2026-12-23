@@ -25,6 +25,7 @@
 
 import moment from '@nextcloud/moment'
 import axios from '@nextcloud/axios'
+import { showRecipientsLoading } from './recipients.js'
 import { describeRegistry, handleSmartPickerRequest, hasProviderRegistry, listProviders } from './smartpicker.js'
 import { createUserActivityHandler } from './userActivity.js'
 
@@ -506,15 +507,27 @@ import { createUserActivityHandler } from './userActivity.js'
 			'*')
 		} else {
 			OC.dialogs.filepicker(t(OCA.Eurooffice.AppName, 'Select recipients'),
-				OCA.Eurooffice.editorSetRecipient,
+				(filePath) => showRecipientsLoading(OCA.Eurooffice.editorSetRecipient(filePath)),
 				false,
 				recipientMimes,
 				true)
 		}
 	}
 
+	let recipientsRequest = null
+
+	/**
+	 * Fetch the chosen recipient list for the editor
+	 *
+	 * @param {string} filePath path of the chosen file
+	 * @return {Promise<void>|null} the request, or null when an earlier one is still running: the editor can only load one list at a time
+	 */
 	OCA.Eurooffice.editorSetRecipient = function(filePath) {
-		axios.get(OC.generateUrl('apps/' + OCA.Eurooffice.AppName + '/ajax/url?filePath={filePath}',
+		if (recipientsRequest) {
+			return null
+		}
+
+		recipientsRequest = axios.get(OC.generateUrl('apps/' + OCA.Eurooffice.AppName + '/ajax/url?filePath={filePath}',
 			{
 				filePath,
 			}))
@@ -527,6 +540,14 @@ import { createUserActivityHandler } from './userActivity.js'
 
 				OCA.Eurooffice.docEditor.setMailMergeRecipients(data)
 			})
+			.catch((error) => {
+				console.error('Eurooffice: failed to load the recipient list', error)
+				OCA.Eurooffice.showMessage(t(OCA.Eurooffice.AppName, 'Failed to load recipients'), 'error')
+			})
+			.finally(() => {
+				recipientsRequest = null
+			})
+		return recipientsRequest
 	}
 
 	OCA.Eurooffice.editorReferenceSource = function(filePath) {
