@@ -17,10 +17,11 @@ const consolas = { font: 'Consolas', replacement: 'Liberation Mono', status: 'pe
  * Sets what the document server answers.
  *
  * @param {object} list answer for the font replacements
+ * @param {Array<{font: string, replacement: string}>} automatic what the editors use by themselves
  */
-function serve(list) {
+function serve(list, automatic = []) {
 	axios.get.mockImplementation(async (url) => ({
-		data: url.endsWith('/families') ? { families: ['EB Garamond', 'Liberation Mono'] } : list,
+		data: url.endsWith('/families') ? { families: ['EB Garamond', 'Liberation Mono'], automatic } : list,
 	}))
 }
 
@@ -91,6 +92,68 @@ describe('FontReplacements', () => {
 		})
 		expect(statuses(wrapper)).toEqual(['Active', 'Not applied yet', 'Replacement not installed'])
 		expect(button(wrapper, 'Save').attributes('disabled')).toBeDefined()
+	})
+
+	it('shows what is used automatically and keeps a changed row in its place until it is saved', async () => {
+		const automatic = [
+			{ font: 'Consolas', replacement: 'Open Sans' },
+			{ font: 'Georgia', replacement: 'Caladea' },
+			{ font: 'Rockwell', replacement: 'Open Sans' },
+			{ font: 'Verdana', replacement: 'DejaVu Sans' },
+		]
+		serve({ revision: 'r1', needsRegeneration: true, replacements: [consolas] }, automatic)
+		const wrapper = await mountLoaded()
+		const toggle = () => wrapper.find('button[aria-expanded]')
+		const cells = () => wrapper.findAll('tbody tr td:first-child:not([colspan])')
+		// the rows with fields have a *
+		const fonts = () => cells().map((cell) => cell.find('input').exists() ? cell.find('input').element.value + '*' : cell.text())
+		const press = (font) => cells()[fonts().findIndex((name) => name.replace('*', '') === font)].element.parentElement.querySelector('td:last-child button').click()
+		expect(fonts()).toEqual(['Consolas*'])
+		expect(toggle().text()).toContain('Automatic replacements (3)')
+		await toggle().trigger('click')
+		expect(toggle().attributes('aria-expanded')).toBe('true')
+		expect(fonts()).toEqual(['Consolas*', 'Georgia', 'Rockwell', 'Verdana'])
+
+		press('Rockwell')
+		await flushPromises()
+		await button(wrapper, 'Add replacement').trigger('click')
+		expect(fonts()).toEqual(['Consolas*', '*', 'Georgia', 'Rockwell*', 'Verdana'])
+		expect(selects(wrapper)[2].props('modelValue')).toBe('Open Sans')
+
+		// what is not saved stays visible
+		await toggle().trigger('click')
+		expect(toggle().text()).toContain('Automatic replacements (2)')
+		expect(fonts()).toEqual(['Consolas*', '*', 'Rockwell*'])
+		await toggle().trigger('click')
+
+		press('Rockwell')
+		await flushPromises()
+		expect(fonts()).toEqual(['Consolas*', '*', 'Georgia', 'Rockwell', 'Verdana'])
+
+		press('Rockwell')
+		await flushPromises()
+		const rockwell = { font: 'Rockwell', replacement: 'Open Sans', status: 'pending' }
+		axios.put.mockResolvedValue({ data: { revision: 'r2', needsRegeneration: true, replacements: [consolas, rockwell] } })
+		await button(wrapper, 'Save').trigger('click')
+		await flushPromises()
+		expect(fonts()).toEqual(['Consolas*', 'Rockwell*', 'Georgia', 'Verdana'])
+
+		// a removed row becomes automatic, also in its place and when the others are hidden
+		press('Consolas')
+		await flushPromises()
+		expect(fonts()).toEqual(['Consolas', 'Rockwell*', 'Georgia', 'Verdana'])
+		press('Consolas')
+		await flushPromises()
+		expect(fonts()).toEqual(['Consolas*', 'Rockwell*', 'Georgia', 'Verdana'])
+		press('Consolas')
+		await flushPromises()
+		await toggle().trigger('click')
+		expect(fonts()).toEqual(['Consolas', 'Rockwell*'])
+		axios.put.mockResolvedValue({ data: { revision: 'r3', needsRegeneration: true, replacements: [rockwell] } })
+		await button(wrapper, 'Save').trigger('click')
+		await flushPromises()
+		expect(fonts()).toEqual(['Rockwell*'])
+		expect(toggle().text()).toContain('Automatic replacements (3)')
 	})
 
 	it('does not send a row with only one font', async () => {

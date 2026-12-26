@@ -341,9 +341,9 @@ class FontController extends Controller {
     }
 
     /**
-     * List the font families installed on the document server.
+     * List the font families installed on the document server, and which of them the editors use for common missing fonts.
      *
-     * @return DataResponse  {families: [name]}
+     * @return DataResponse  {families: [name], automatic: [{font, replacement}]}
      */
     public function getFamilies(): DataResponse {
         return $this->forward('get', '/families');

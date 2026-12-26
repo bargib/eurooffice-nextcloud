@@ -93,6 +93,14 @@ msgstr "您确定要清除元数据吗？"
 msgid "Authorization header (leave blank to use default header)"
 msgstr "授权标头 (留空以使用默认的标头)"
 
+#: specialVueFakeDummyForL10nScript.js
+msgid "Automatic"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Automatic replacements ({count})"
+msgstr ""
+
 #: lib/DocumentService.php
 msgid "Bad Response. JSON error: "
 msgstr ""
@@ -111,6 +119,14 @@ msgstr "无法创建文件"
 
 #: specialVueFakeDummyForL10nScript.js
 msgid "Cancel"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Change"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Change the replacement for {name}"
 msgstr ""
 
 #: specialVueFakeDummyForL10nScript.js

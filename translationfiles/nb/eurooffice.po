@@ -93,6 +93,14 @@ msgstr ""
 msgid "Authorization header (leave blank to use default header)"
 msgstr "Autoriseringshode (la stå tomt for å bruke standard)"
 
+#: specialVueFakeDummyForL10nScript.js
+msgid "Automatic"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Automatic replacements ({count})"
+msgstr ""
+
 #: lib/DocumentService.php
 msgid "Bad Response. JSON error: "
 msgstr ""
@@ -111,6 +119,14 @@ msgstr "Kan ikke opprette fil"
 
 #: specialVueFakeDummyForL10nScript.js
 msgid "Cancel"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Change"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Change the replacement for {name}"
 msgstr ""
 
 #: specialVueFakeDummyForL10nScript.js

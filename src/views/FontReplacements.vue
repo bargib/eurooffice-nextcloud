@@ -9,7 +9,7 @@
 			{{ t('eurooffice', 'Choose which installed font to use when a document asks for a font that is not installed. The document itself is not changed.') }}
 		</p>
 
-		<div v-if="rows.length > 0" class="font-replacements__scroll">
+		<div v-if="lines.length > 0" class="font-replacements__scroll">
 			<table class="font-replacements__table">
 				<thead>
 					<tr>
@@ -20,44 +20,70 @@
 					</tr>
 				</thead>
 				<tbody>
-					<tr v-for="row in rows" :key="row.id">
-						<td>
-							<NcTextField
-								v-model="row.font"
-								label-outside
-								:aria-label="t('eurooffice', 'Missing font')"
-								:disabled="saving" />
-						</td>
-						<td>
-							<NcSelect
-								v-model="row.replacement"
-								:options="familiesFor(row)"
-								:filter-by="isMatch"
-								:clearable="false"
-								:aria-label-combobox="t('eurooffice', 'Use instead')"
-								:placeholder="t('eurooffice', 'Choose or type a font')"
-								:disabled="saving"
-								@search="row.search = $event">
-								<template #selected-option="{ label }">
-									<span class="font-replacements__name">{{ label }}</span>
-								</template>
-							</NcSelect>
-						</td>
-						<td class="font-replacements__status">
-							{{ statusText(row) }}
-						</td>
-						<td>
-							<NcButton
-								variant="tertiary"
-								:aria-label="t('eurooffice', 'Remove the replacement for {name}', { name: row.font }, undefined, { escape: false })"
-								:disabled="saving"
-								@click="removeRow(row)">
-								<template #icon>
-									<span class="icon-delete" aria-hidden="true" />
-								</template>
-							</NcButton>
-						</td>
-					</tr>
+					<template v-for="row in lines" :key="row.id ?? row.font ?? 'toggle'">
+						<tr v-if="row.count">
+							<td colspan="4">
+								<NcButton variant="tertiary" :aria-expanded="expanded ? 'true' : 'false'" @click="expanded = !expanded">
+									<template #icon>
+										<span aria-hidden="true">{{ expanded ? '▾' : '▸' }}</span>
+									</template>
+									{{ t('eurooffice', 'Automatic replacements ({count})', { count: row.count }) }}
+								</NcButton>
+							</td>
+						</tr>
+						<tr v-else-if="row.id !== undefined" :data-id="row.id">
+							<td>
+								<NcTextField
+									v-model="row.font"
+									label-outside
+									:aria-label="t('eurooffice', 'Missing font')"
+									:disabled="saving" />
+							</td>
+							<td>
+								<NcSelect
+									v-model="row.replacement"
+									:options="familiesFor(row)"
+									:filter-by="isMatch"
+									:clearable="false"
+									:aria-label-combobox="t('eurooffice', 'Use instead')"
+									:placeholder="t('eurooffice', 'Choose or type a font')"
+									:disabled="saving"
+									@search="row.search = $event">
+									<template #selected-option="{ label }">
+										<span class="font-replacements__name">{{ label }}</span>
+									</template>
+								</NcSelect>
+							</td>
+							<td class="font-replacements__status">
+								{{ statusText(row) }}
+							</td>
+							<td>
+								<NcButton
+									variant="tertiary"
+									:aria-label="t('eurooffice', 'Remove the replacement for {name}', { name: row.font }, undefined, { escape: false })"
+									:disabled="saving"
+									@click="removeRow(row)">
+									<template #icon>
+										<span class="icon-delete" aria-hidden="true" />
+									</template>
+								</NcButton>
+							</td>
+						</tr>
+						<tr v-else class="font-replacements__automatic">
+							<td>{{ row.font }}</td>
+							<td>{{ row.replacement }}</td>
+							<td>{{ t('eurooffice', 'Automatic') }}</td>
+							<td>
+								<NcButton
+									variant="tertiary"
+									:aria-label="t('eurooffice', 'Change the replacement for {name}', { name: row.font }, undefined, { escape: false })"
+									:disabled="saving"
+									@click="addRow(row.font, row.replacement, row.font)">
+									{{ t('eurooffice', 'Change') }}
+								</NcButton>
+							</td>
+						</tr>
+					</template>
 				</tbody>
 			</table>
 		</div>
@@ -76,7 +102,7 @@
 		</NcNoteCard>
 
 		<div class="font-replacements__actions">
-			<NcButton :disabled="saving" @click="addRow">
+			<NcButton :disabled="saving" @click="addRow()">
 				<template #icon>
 					<span class="icon-add" aria-hidden="true" />
 				</template>
@@ -147,6 +173,10 @@ export default {
 			current: [],
 			needsRegeneration: false,
 			families: [],
+			// What the editors use by themselves for common fonts that are missing
+			automatic: [],
+			// Whether the automatic rows are shown
+			expanded: false,
 			saving: false,
 			conflict: false,
 			errorMessage: '',
@@ -154,6 +184,28 @@ export default {
 	},
 
 	computed: {
+		/**
+		 * The rows as they are shown: the saved ones, the new ones and, below a button that shows
+		 * them, the automatic ones. A row that is changed or removed stays where it is until the
+		 * list is saved, also when the automatic ones are hidden.
+		 */
+		lines() {
+			const inPlaceOf = (font) => this.rows.find(({ place }) => place === font)
+			const automatic = new Map(this.automatic.map((item) => [getKey(item.font), inPlaceOf(item.font) ?? item]))
+			const saved = this.original.map(({ font }, index) => {
+				const key = getKey(font)
+				const line = this.rows.find((row) => row.index === index) ?? automatic.get(key)
+				automatic.delete(key)
+				return line
+			})
+			const own = saved.filter(Boolean)
+			const others = [...automatic.values()]
+			const added = this.rows.filter((row) => !own.includes(row) && !others.includes(row))
+			const changed = others.filter(({ id }) => id !== undefined)
+			const count = others.length - changed.length
+			return [...own, ...added, ...(count ? [{ count }] : []), ...(this.expanded ? others : changed)]
+		},
+
 		changed() {
 			return JSON.stringify(toList(this.rows)) !== JSON.stringify(this.original)
 		},
@@ -189,6 +241,7 @@ export default {
 			try {
 				const { data } = await axios.get(generateUrl('/apps/eurooffice/ajax/fonts/families'))
 				this.families = data.families ?? []
+				this.automatic = data.automatic ?? []
 			} catch {
 				// only suggestions, any name can be typed
 			}
@@ -197,11 +250,19 @@ export default {
 		edit({ revision, replacements }) {
 			this.revision = revision
 			this.original = toList(replacements ?? [])
-			this.rows = this.original.map((item) => ({ ...item, id: nextId++ }))
+			this.rows = this.original.map((item, index) => ({ ...item, id: nextId++, index }))
 		},
 
-		addRow() {
-			this.rows.push({ id: nextId++, font: '', replacement: '' })
+		/**
+		 * @param {string} font the missing font
+		 * @param {string} replacement the font to use instead
+		 * @param {string} place the automatic row that it is shown in place of
+		 */
+		addRow(font = '', replacement = '', place = '') {
+			const id = nextId++
+			this.rows.push({ id, font, replacement, place })
+			// a new row may be far above the button
+			if (!font) this.$nextTick(() => this.$el.querySelector(`[data-id="${id}"] input`).focus())
 		},
 
 		isMatch(family, label, search) {
@@ -317,6 +378,7 @@ export default {
 		width: 100%;
 		min-width: 560px;
 		max-width: 900px;
+		// the columns stay where they are when a row gets or loses its fields
 		table-layout: fixed;
 
 		th:nth-child(1) {
@@ -365,6 +427,14 @@ export default {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	&__automatic td {
+		color: var(--color-text-maxcontrast);
+
+		&:nth-child(-n + 2) {
+			padding-inline-start: 12px;
+		}
 	}
 
 	&__note {

@@ -94,6 +94,14 @@ msgid "Authorization header (leave blank to use default header)"
 msgstr ""
 "En-tête d'autorisation (laissez vide pour utiliser l'en-tête par défaut)"
 
+#: specialVueFakeDummyForL10nScript.js
+msgid "Automatic"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Automatic replacements ({count})"
+msgstr ""
+
 #: lib/DocumentService.php
 msgid "Bad Response. JSON error: "
 msgstr "Réponse non valide. Erreur JSON : "
@@ -113,6 +121,14 @@ msgstr "Le fichier ne peut pas être créé"
 #: specialVueFakeDummyForL10nScript.js
 msgid "Cancel"
 msgstr "Annuler"
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Change"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Change the replacement for {name}"
+msgstr ""
 
 #: specialVueFakeDummyForL10nScript.js
 msgid "Choose a format to convert {fileName}"

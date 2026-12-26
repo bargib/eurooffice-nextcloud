@@ -96,6 +96,14 @@ msgid "Authorization header (leave blank to use default header)"
 msgstr ""
 "Nagłówek autoryzacji (pozostaw puste pole, aby użyć domyślnego nagłówka)"
 
+#: specialVueFakeDummyForL10nScript.js
+msgid "Automatic"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Automatic replacements ({count})"
+msgstr ""
+
 #: lib/DocumentService.php
 msgid "Bad Response. JSON error: "
 msgstr ""
@@ -114,6 +122,14 @@ msgstr "Nie można utworzyć pliku"
 
 #: specialVueFakeDummyForL10nScript.js
 msgid "Cancel"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Change"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
+msgid "Change the replacement for {name}"
 msgstr ""
 
 #: specialVueFakeDummyForL10nScript.js
