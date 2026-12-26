@@ -9,52 +9,58 @@
 			{{ t('eurooffice', 'Choose which installed font to use when a document asks for a font that is not installed. The document itself is not changed.') }}
 		</p>
 
-		<table v-if="rows.length > 0" class="font-replacements__table">
-			<thead>
-				<tr>
-					<th>{{ t('eurooffice', 'Missing font') }}</th>
-					<th>{{ t('eurooffice', 'Use instead') }}</th>
-					<th>{{ t('eurooffice', 'Status') }}</th>
-					<th><span class="hidden-visually">{{ t('eurooffice', 'Actions') }}</span></th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr v-for="row in rows" :key="row.id">
-					<td>
-						<NcTextField
-							v-model="row.font"
-							label-outside
-							:aria-label="t('eurooffice', 'Missing font')"
-							:disabled="saving" />
-					</td>
-					<td>
-						<NcTextField
-							v-model="row.replacement"
-							label-outside
-							list="eurooffice-font-families"
-							:aria-label="t('eurooffice', 'Use instead')"
-							:disabled="saving" />
-					</td>
-					<td class="font-replacements__status">
-						{{ statusText(row) }}
-					</td>
-					<td>
-						<NcButton
-							variant="tertiary"
-							:aria-label="t('eurooffice', 'Remove the replacement for {name}', { name: row.font }, undefined, { escape: false })"
-							:disabled="saving"
-							@click="removeRow(row)">
-							<template #icon>
-								<span class="icon-delete" aria-hidden="true" />
-							</template>
-						</NcButton>
-					</td>
-				</tr>
-			</tbody>
-		</table>
-		<datalist id="eurooffice-font-families">
-			<option v-for="family in families" :key="family" :value="family" />
-		</datalist>
+		<div v-if="rows.length > 0" class="font-replacements__scroll">
+			<table class="font-replacements__table">
+				<thead>
+					<tr>
+						<th>{{ t('eurooffice', 'Missing font') }}</th>
+						<th>{{ t('eurooffice', 'Use instead') }}</th>
+						<th>{{ t('eurooffice', 'Status') }}</th>
+						<th><span class="hidden-visually">{{ t('eurooffice', 'Actions') }}</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr v-for="row in rows" :key="row.id">
+						<td>
+							<NcTextField
+								v-model="row.font"
+								label-outside
+								:aria-label="t('eurooffice', 'Missing font')"
+								:disabled="saving" />
+						</td>
+						<td>
+							<NcSelect
+								v-model="row.replacement"
+								:options="familiesFor(row)"
+								:filter-by="isMatch"
+								:clearable="false"
+								:aria-label-combobox="t('eurooffice', 'Use instead')"
+								:placeholder="t('eurooffice', 'Choose or type a font')"
+								:disabled="saving"
+								@search="row.search = $event">
+								<template #selected-option="{ label }">
+									<span class="font-replacements__name">{{ label }}</span>
+								</template>
+							</NcSelect>
+						</td>
+						<td class="font-replacements__status">
+							{{ statusText(row) }}
+						</td>
+						<td>
+							<NcButton
+								variant="tertiary"
+								:aria-label="t('eurooffice', 'Remove the replacement for {name}', { name: row.font }, undefined, { escape: false })"
+								:disabled="saving"
+								@click="removeRow(row)">
+								<template #icon>
+									<span class="icon-delete" aria-hidden="true" />
+								</template>
+							</NcButton>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
 
 		<NcNoteCard v-if="errorMessage" type="error" class="font-replacements__note">
 			{{ errorMessage }}
@@ -89,9 +95,19 @@ import { t } from '@nextcloud/l10n'
 import { generateUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 
 let nextId = 0
+
+/**
+ * Two names are the same font if only case, spaces, dashes and commas differ, like on the document server.
+ *
+ * @param {string} name the name of a font
+ */
+function getKey(name) {
+	return name.replace(/[-, ]/g, '').toLowerCase()
+}
 
 /**
  * The list as it is sent to the document server: trimmed and without empty rows.
@@ -107,7 +123,7 @@ function toList(rows) {
 export default {
 	name: 'FontReplacements',
 
-	components: { NcButton, NcNoteCard, NcTextField },
+	components: { NcButton, NcNoteCard, NcSelect, NcTextField },
 
 	props: {
 		/** Whether the document server is regenerating its fonts */
@@ -186,6 +202,17 @@ export default {
 
 		addRow() {
 			this.rows.push({ id: nextId++, font: '', replacement: '' })
+		},
+
+		isMatch(family, label, search) {
+			return getKey(family).includes(getKey(search))
+		},
+
+		familiesFor({ search }) {
+			// A font that was just uploaded is not known yet, so any name can be typed. It comes
+			// last: Enter takes the first match.
+			const name = search?.trim()
+			return !name || this.families.some((family) => getKey(family) === getKey(name)) ? this.families : [...this.families, name]
 		},
 
 		removeRow(row) {
@@ -282,9 +309,27 @@ export default {
 		font-weight: bold;
 	}
 
+	&__scroll {
+		overflow-x: auto;
+	}
+
 	&__table {
 		width: 100%;
+		min-width: 560px;
 		max-width: 900px;
+		table-layout: fixed;
+
+		th:nth-child(1) {
+			width: 30%;
+		}
+
+		th:nth-child(2) {
+			width: 35%;
+		}
+
+		th:nth-child(4) {
+			width: 100px;
+		}
 
 		th,
 		td {
@@ -296,10 +341,30 @@ export default {
 		th {
 			color: var(--color-text-maxcontrast);
 		}
+
+		.v-select {
+			width: 100%;
+			min-width: 0;
+			margin: 0;
+
+			:deep(.vs__selected) {
+				min-width: 0;
+				max-width: 100%;
+			}
+
+			// the search field takes no room from the chosen font while the list is closed
+			&:not(.vs--open) :deep(.vs__selected ~ .vs__search) {
+				position: absolute;
+				width: 0;
+				padding: 0;
+			}
+		}
 	}
 
-	&__status {
-		width: 220px;
+	&__name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	&__note {

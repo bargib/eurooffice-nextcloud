@@ -119,6 +119,10 @@ msgid "Choose a format to convert {fileName}"
 msgstr "{fileName}を変換する形式を選択してください"
 
 #: specialVueFakeDummyForL10nScript.js
+msgid "Choose or type a font"
+msgstr ""
+
+#: specialVueFakeDummyForL10nScript.js
 msgid ""
 "Choose which installed font to use when a document asks for a font that is "
 "not installed. The document itself is not changed."

@@ -5,6 +5,7 @@
 import axios from '@nextcloud/axios'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import NcSelect from '@nextcloud/vue/components/NcSelect'
 import FontReplacements from './FontReplacements.vue'
 
 vi.mock('@nextcloud/axios', () => ({ default: { get: vi.fn(), put: vi.fn() } }))
@@ -30,7 +31,9 @@ async function mountLoaded() {
 	return wrapper
 }
 
-const values = (wrapper) => wrapper.findAll('tbody input').map((input) => input.element.value)
+const selects = (wrapper) => wrapper.findAllComponents(NcSelect)
+const names = (wrapper) => wrapper.findAll('tbody tr td:first-child input')
+const values = (wrapper) => names(wrapper).flatMap((input, i) => [input.element.value, selects(wrapper)[i].props('modelValue')])
 const statuses = (wrapper) => wrapper.findAll('.font-replacements__status').map((cell) => cell.text())
 const button = (wrapper, text) => wrapper.findAll('button').find((b) => b.text() === text)
 
@@ -49,8 +52,16 @@ describe('FontReplacements', () => {
 		const wrapper = await mountLoaded()
 		expect(values(wrapper)).toEqual(['Garamond', 'EB Garamond', 'Consolas', 'Liberation Mono'])
 		expect(statuses(wrapper)).toEqual(['Active', 'Not applied yet'])
-		const list = wrapper.findAll('tbody input')[1].attributes('list')
-		expect(wrapper.findAll(`#${list} option`).map((o) => o.attributes('value'))).toEqual(['EB Garamond', 'Liberation Mono'])
+		// all of them, also when a font is chosen already
+		const options = () => selects(wrapper)[0].props('options')
+		expect(options()).toEqual(['EB Garamond', 'Liberation Mono'])
+		await selects(wrapper)[0].vm.$emit('search', 'liberation mono')
+		expect(options()).toEqual(['EB Garamond', 'Liberation Mono'])
+		await selects(wrapper)[0].vm.$emit('search', 'Just uploaded')
+		expect(options()).toEqual(['EB Garamond', 'Liberation Mono', 'Just uploaded'])
+		const isMatch = selects(wrapper)[0].props('filterBy')
+		expect(['LIBERATION', 'liberation-m', 'ebgar', 'arial'].map((text) => options().filter((family) => isMatch(family, family, text))[0]))
+			.toEqual(['Liberation Mono', 'Liberation Mono', 'EB Garamond', undefined])
 	})
 
 	it('saves the whole list with its revision, without empty rows', async () => {
@@ -59,8 +70,8 @@ describe('FontReplacements', () => {
 
 		await button(wrapper, 'Add replacement').trigger('click')
 		await button(wrapper, 'Add replacement').trigger('click')
-		await wrapper.findAll('tbody input')[4].setValue(' Georgia ')
-		await wrapper.findAll('tbody input')[5].setValue('Gelasio')
+		await names(wrapper)[2].setValue(' Georgia ')
+		await selects(wrapper)[2].vm.$emit('update:modelValue', 'Gelasio')
 		expect(statuses(wrapper)).toEqual(['Active', 'Not applied yet', 'Not saved', ''])
 
 		const georgia = { font: 'Georgia', replacement: 'Gelasio' }
@@ -84,7 +95,7 @@ describe('FontReplacements', () => {
 
 	it('does not send a row with only one font', async () => {
 		const wrapper = await mountLoaded()
-		await wrapper.findAll('tbody input')[1].setValue('')
+		await names(wrapper)[0].setValue('')
 		await button(wrapper, 'Save').trigger('click')
 		expect(axios.put).not.toHaveBeenCalled()
 		expect(wrapper.text()).toContain('Enter both the missing font')
