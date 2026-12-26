@@ -67,7 +67,7 @@
 				</li>
 			</ul>
 
-			<FontReplacements :regenerating="regenerating" @regenerate="triggerRegenerate" />
+			<FontReplacements ref="replacements" :regenerating="regenerating" @regenerate="triggerRegenerate" />
 		</template>
 	</div>
 </template>
@@ -137,6 +137,11 @@ export default {
 			}
 		},
 
+		reloadReplacements() {
+			// whether a replacement is missing depends on the uploaded fonts
+			this.$refs.replacements?.load()
+		},
+
 		onFileSelected(event) {
 			const file = event.target.files[0]
 			if (!file) return
@@ -166,6 +171,7 @@ export default {
 				})
 				this.showStatus(t('eurooffice', '"{name}" uploaded successfully.', { name: file.name }), 'success')
 				await this.loadFonts()
+				this.reloadReplacements()
 			} catch (e) {
 				const msg = e.response?.data?.error || e.message
 				this.showStatus(t('eurooffice', 'Upload failed: {error}', { error: msg }), 'error')
@@ -181,6 +187,7 @@ export default {
 				await axios.delete(generateUrl('/apps/eurooffice/ajax/fonts/{name}', { name }))
 				this.showStatus(t('eurooffice', '"{name}" deleted.', { name }), 'success')
 				await this.loadFonts()
+				this.reloadReplacements()
 			} catch (e) {
 				const msg = e.response?.data?.error || e.message
 				this.showStatus(t('eurooffice', 'Delete failed: {error}', { error: msg }), 'error')
